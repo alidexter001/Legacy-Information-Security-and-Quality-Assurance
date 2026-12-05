@@ -29,20 +29,45 @@ app.route('/')
 fccTestingRoutes(app);
 
 //Routing for API 
-let connection;
-app.use('/api/books', function(req, res, next) {
-  if (!connection) {
-    const uri = process.env.DB || process.env.MONGODB_URI || process.env.MONGO_URI;
-    if (!uri) return res.status(503).send('Database connection is not configured');
-    connection = MongoClient.connect(uri, {serverSelectionTimeoutMS: 5000}).catch(function(err) {
-      connection = undefined;
-      throw err;
-    });
+function databaseFailure(err) {
+  const errors = [err];
+  for (const server of err.reason?.servers?.values?.() || []) {
+    if (server.error) errors.push(server.error);
   }
-  connection.then(function(client) {
+  // Driver messages may contain connection details. Log only diagnostic codes.
+  const tags = new Set();
+  for (const failure of errors) {
+    for (const detail of [failure, failure.cause]) {
+      if (!detail) continue;
+      for (const value of [detail.name, detail.code, detail.codeName]) {
+        if (value != null && /^[A-Za-z0-9_]{1,64}$/.test(String(value))) tags.add(value);
+      }
+    }
+  }
+  return Array.from(tags).join(' ') || 'unknown error';
+}
+
+let connection;
+app.use('/api/books', async function(req, res, next) {
+  const uri = process.env.DB || process.env.MONGODB_URI || process.env.MONGO_URI;
+  if (!uri) {
+    console.error('MongoDB: DB, MONGODB_URI and MONGO_URI are unset.');
+    return res.status(503).send('Database connection is not configured');
+  }
+  try {
+    if (!connection) {
+      connection = MongoClient.connect(uri, {serverSelectionTimeoutMS: 5000}).catch(function(err) {
+        connection = undefined;
+        console.error('MongoDB connection failed:', databaseFailure(err));
+        throw err;
+      });
+    }
+    const client = await connection;
     req.libraryDb = client.db('fccpersonallib');
-    next();
-  }, function() { res.status(503).send('Database unavailable'); });
+  } catch {
+    return res.status(503).send('Database unavailable');
+  }
+  next();
 });
 apiRoutes(app);  
     
