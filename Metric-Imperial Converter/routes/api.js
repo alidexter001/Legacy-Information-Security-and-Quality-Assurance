@@ -13,11 +13,11 @@ module.exports = function (app) {
       let initUnit = convertHandler.getUnit(input);
       
       if (initNum === null && initUnit === null) {
-        return res.json({ error: 'invalid number and unit' });
+        return res.type('text/plain').send('invalid number and unit');
       } else if (initNum === null) {
-        return res.json({ error: 'invalid number' });
+        return res.type('text/plain').send('invalid number');
       } else if (initUnit === null) {
-        return res.json({ error: 'invalid unit' });
+        return res.type('text/plain').send('invalid unit');
       }
       
       let returnUnit = convertHandler.getReturnUnit(initUnit);
