@@ -49,7 +49,7 @@ suite('Functional Tests', function() {
             assert.property(reply, '_id');
             assert.property(reply, 'text');
             assert.property(reply, 'created_on');
-            assert.property(reply, 'reported');
+            assert.notProperty(reply, 'reported');
             assert.notProperty(reply, 'delete_password');
           });
         });
@@ -154,7 +154,7 @@ suite('Functional Tests', function() {
               assert.property(reply, '_id');
               assert.property(reply, 'text');
               assert.property(reply, 'created_on');
-              assert.property(reply, 'reported');
+              assert.notProperty(reply, 'reported');
               assert.notProperty(reply, 'delete_password');
             });
             done();
@@ -171,7 +171,7 @@ suite('Functional Tests', function() {
         const threadId = res.body._id;
         chai.request(server)
           .post('/api/replies/test')
-          .send({ thread_id: threadId, text: 'Reply to delete wrong pass', delete_password: 'correctreplypass' })
+          .send({ thread_id: threadId, text: 'Reply to delete wrong', delete_password: 'correctpass' })
           .end(function(err, res) {
             const replyId = res.body._id;
             chai.request(server)
@@ -190,17 +190,17 @@ suite('Functional Tests', function() {
   test('Deleting a reply with the correct password: DELETE /api/replies/{board}', function(done) {
     chai.request(server)
       .post('/api/threads/test')
-      .send({ text: 'Thread for reply delete test', delete_password: 'password123' })
+      .send({ text: 'Thread for reply delete correct', delete_password: 'password123' })
       .end(function(err, res) {
         const threadId = res.body._id;
         chai.request(server)
           .post('/api/replies/test')
-          .send({ thread_id: threadId, text: 'Reply to delete correct pass', delete_password: 'correctreplypass' })
+          .send({ thread_id: threadId, text: 'Reply to delete correct', delete_password: 'correctpass' })
           .end(function(err, res) {
             const replyId = res.body._id;
             chai.request(server)
               .delete('/api/replies/test')
-              .send({ thread_id: threadId, reply_id: replyId, delete_password: 'correctreplypass' })
+              .send({ thread_id: threadId, reply_id: replyId, delete_password: 'correctpass' })
               .end(function(err, res) {
                 assert.equal(res.status, 200);
                 assert.equal(res.text, 'success');
@@ -214,12 +214,12 @@ suite('Functional Tests', function() {
   test('Reporting a reply: PUT /api/replies/{board}', function(done) {
     chai.request(server)
       .post('/api/threads/test')
-      .send({ text: 'Thread for reply report test', delete_password: 'password123' })
+      .send({ text: 'Thread for reply report', delete_password: 'password123' })
       .end(function(err, res) {
         const threadId = res.body._id;
         chai.request(server)
           .post('/api/replies/test')
-          .send({ thread_id: threadId, text: 'Reply to report', delete_password: 'password123' })
+          .send({ thread_id: threadId, text: 'Reply to report', delete_password: 'replypass' })
           .end(function(err, res) {
             const replyId = res.body._id;
             chai.request(server)
