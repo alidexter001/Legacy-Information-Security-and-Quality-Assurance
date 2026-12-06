@@ -41,15 +41,28 @@ module.exports = function (app) {
   // Anonymize IP address before saving (GDPR compliance)
   function anonymizeIp(ip) {
     if (!ip) return '0.0.0.0';
+
+    // Handle IPv4-mapped IPv6 addresses (::ffff:127.0.0.1 -> 127.0.0.1)
+    if (ip.startsWith('::ffff:')) {
+      ip = ip.substring(7);
+    }
+
+    // Handle IPv6 loopback (::1 -> 127.0.0.0)
+    if (ip === '::1') {
+      return '127.0.0.0';
+    }
+
     if (ip.includes(':')) {
       // IPv6: keep only the first 4 groups
       return ip.split(':').slice(0, 4).join(':');
     }
+
     const parts = ip.split('.');
     if (parts.length === 4) {
       parts[3] = '0';
       return parts.join('.');
     }
+
     return ip;
   }
 

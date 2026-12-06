@@ -42,20 +42,23 @@ suite('Functional Tests', function() {
       });
   });
 
-  // Test 3: Viewing the same stock and liking it again (same IP -> no extra like)
-  test('Viewing the same stock and liking it again', function(done) {
-    chai.request(server)
+  // Test 3: An existing total may include likes from other clients.
+  test('Viewing the same stock and liking it again', async function() {
+    const likeGoog = () => chai.request(server)
       .get('/api/stock-prices')
-      .query({ stock: 'GOOG', like: true })
-      .end(function(err, res) {
-        assert.equal(res.status, 200);
-        assert.property(res.body, 'stockData');
-        assert.equal(res.body.stockData.stock, 'GOOG');
-        assert.isNumber(res.body.stockData.likes);
-        // Same IP should not increment likes again
-        assert.equal(res.body.stockData.likes, 1);
-        done();
-      });
+      .query({ stock: 'GOOG', like: true });
+
+    const first = await likeGoog();
+    assert.equal(first.status, 200);
+    assert.equal(first.body.stockData.stock, 'GOOG');
+    assert.isNumber(first.body.stockData.likes);
+    assert.isAtLeast(first.body.stockData.likes, 1);
+
+    const repeat = await likeGoog();
+    assert.equal(repeat.status, 200);
+    assert.equal(repeat.body.stockData.stock, 'GOOG');
+    assert.isNumber(repeat.body.stockData.likes);
+    assert.strictEqual(repeat.body.stockData.likes, first.body.stockData.likes);
   });
 
   // Test 4: Viewing two stocks
